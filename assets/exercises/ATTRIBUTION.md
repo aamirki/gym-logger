@@ -11,6 +11,7 @@ yuhonas, which is MIT licensed:
 - bench-hammer-curl.gif ← Preacher_Hammer_Dumbbell_Curl
 - standing-hammer-curl.gif ← Hammer_Curls
 - leg-press.gif ← Leg_Press
+- dumbbell-squat.gif ← Dumbbell_Squat
 - leg-curl-machine.gif ← Lying_Leg_Curls
 - leg-extension-machine.gif ← Leg_Extensions
 - chest-press-machine.gif ← Machine_Bench_Press
