@@ -349,6 +349,8 @@
     .other-kind { display: none; }
     .other-kind.show { display: grid; }
     .history-tools { margin-bottom: 15px; }
+    .exercise-filter { display: grid; gap: 7px; margin-top: 12px; }
+    .exercise-filter select { width: 100%; min-height: 50px; }
     .segmented, .machine-picker {
       position: relative;
       isolation: isolate;
@@ -709,6 +711,7 @@
           <button class="filter-btn" data-filter="strength" type="button">Strength</button>
           <button class="filter-btn" data-filter="measurement" type="button">Measurements</button>
         </div>
+        <label class="exercise-filter"><span class="label">Filter by exercise</span><select id="exercise-filter" aria-label="Filter history by exercise"><option value="all">All exercises</option></select></label>
       </div>
       <div id="history-content" aria-live="polite"></div>
     </section>
@@ -903,7 +906,7 @@
       }
       return backgrounds;
     }
-    const state = { session: null, history: [], filter: 'all', historyLoaded: false, goalLoaded: false, goalWeekKey: '', pendingDelete: null, screenBackgrounds: shuffledScreenBackgrounds() };
+    const state = { session: null, history: [], filter: 'all', exerciseFilter: 'all', historyLoaded: false, goalLoaded: false, goalWeekKey: '', pendingDelete: null, screenBackgrounds: shuffledScreenBackgrounds() };
     $$('.tab-btn').forEach((button, index) => {
       const screen = $(`#screen-${button.dataset.tab}`);
       screen.style.setProperty('--screen-bg', state.screenBackgrounds[index]);
@@ -1311,6 +1314,7 @@
       { name: 'bench hammer curl', gif: 'assets/exercises/bench-hammer-curl.gif' },
       { name: 'standing hammer curl', gif: 'assets/exercises/standing-hammer-curl.gif' },
       { name: 'leg press', gif: 'assets/exercises/leg-press.gif' },
+      { name: 'dumbbell squat', gif: 'assets/exercises/dumbbell-squat.gif' },
       { name: 'leg curl machine', gif: 'assets/exercises/leg-curl-machine.gif' },
       { name: 'leg extension machine', gif: 'assets/exercises/leg-extension-machine.gif' },
     { name: 'chest press machine', gif: 'assets/exercises/chest-press-machine.gif' },
@@ -1492,13 +1496,26 @@
       }
       return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(item.performed_at));
     }
+    function syncExerciseFilter() {
+      const select = $('#exercise-filter');
+      const names = [...new Set(state.history.filter(item => item.type === 'strength').flatMap(item => (item.logs || []).map(log => log.exercise)))].sort((a, b) => a.localeCompare(b));
+      if (state.exerciseFilter !== 'all' && !names.includes(state.exerciseFilter)) state.exerciseFilter = 'all';
+      select.innerHTML = '';
+      const all = document.createElement('option'); all.value = 'all'; all.textContent = 'All exercises'; select.append(all);
+      names.forEach(name => { const opt = document.createElement('option'); opt.value = name; opt.textContent = name; select.append(opt); });
+      select.value = state.exerciseFilter;
+    }
     function renderHistory() {
       const content = $('#history-content'); content.innerHTML = '';
-      const items = state.filter === 'all' ? state.history : state.history.filter(item => item.type === state.filter);
+      syncExerciseFilter();
+      let items = state.filter === 'all' ? state.history : state.history.filter(item => item.type === state.filter);
+      if (state.exerciseFilter !== 'all') items = items.filter(item => item.type === 'strength' && (item.logs || []).some(log => log.exercise === state.exerciseFilter));
       $('#history-count').textContent = `${items.length} ${items.length === 1 ? 'entry' : 'entries'}`;
       if (!items.length) {
         const empty = document.createElement('div'); empty.className = 'empty-state';
-        empty.innerHTML = '<svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M5 4h14v16H5zM8 9h8M8 13h8M8 17h5" stroke-linecap="round"/></svg><strong>No entries yet</strong><span>Saved sessions and measurements will appear here.</span>';
+        empty.innerHTML = state.exerciseFilter !== 'all'
+          ? '<svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M5 4h14v16H5zM8 9h8M8 13h8M8 17h5" stroke-linecap="round"/></svg><strong>No entries for this exercise</strong><span>Pick a different exercise or choose All exercises.</span>'
+          : '<svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M5 4h14v16H5zM8 9h8M8 13h8M8 17h5" stroke-linecap="round"/></svg><strong>No entries yet</strong><span>Saved sessions and measurements will appear here.</span>';
         content.append(empty); return;
       }
       const list = document.createElement('div'); list.className = 'history-list';
@@ -1532,6 +1549,7 @@
           const groups = {};
           (item.logs || []).sort((a,b) => a.set_no - b.set_no).forEach(log => (groups[log.exercise] ||= []).push(log));
           Object.entries(groups).forEach(([exercise, sets]) => {
+            if (state.exerciseFilter !== 'all' && exercise !== state.exerciseFilter) return;
             const group = document.createElement('div'); group.className = 'exercise-summary';
             const title = document.createElement('strong'); title.textContent = exercise;
                         const table = document.createElement('table'); table.className = 'set-table';
@@ -1595,10 +1613,20 @@
     }
     $$('.filter-btn').forEach(button => button.addEventListener('click', () => {
       state.filter = button.dataset.filter;
+      if (state.filter === 'treadmill' || state.filter === 'measurement') state.exerciseFilter = 'all';
       $$('.filter-btn').forEach(item => item.classList.toggle('active', item === button));
       moveHistoryIndicator();
       renderHistory();
     }));
+    $('#exercise-filter').addEventListener('change', event => {
+      state.exerciseFilter = event.target.value;
+      if (state.exerciseFilter !== 'all' && state.filter !== 'strength') {
+        state.filter = 'strength';
+        $$('.filter-btn').forEach(item => item.classList.toggle('active', item.dataset.filter === 'strength'));
+        moveHistoryIndicator();
+      }
+      renderHistory();
+    });
 
     function openDelete(item) {
       state.pendingDelete = item;
