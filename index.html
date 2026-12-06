@@ -674,6 +674,7 @@
       </div>
       <form class="panel" id="strength-form">
         <div class="form-grid">
+          <div class="field full"><span class="label">Saved routine</span><button class="secondary" type="button" id="load-leg-day" style="width:100%">Load “Leg Day” routine</button></div>
           <div class="field full"><label for="st-notes">Session notes <span style="font-weight:500">(optional)</span></label><textarea id="st-notes" placeholder="Energy, form notes, or a PR"></textarea></div>
           <div class="field full"><span class="label">Exercises</span><div class="exercise-stack" id="exercise-stack"></div><button class="secondary" type="button" id="add-exercise" style="margin-top:13px;width:100%">+ Add exercise</button></div>
         </div>
@@ -1315,6 +1316,10 @@
       { name: 'standing hammer curl', gif: 'assets/exercises/standing-hammer-curl.gif' },
       { name: 'leg press', gif: 'assets/exercises/leg-press.gif' },
       { name: 'dumbbell squat', gif: 'assets/exercises/dumbbell-squat.gif' },
+      { name: 'goblet squat', gif: 'assets/exercises/goblet-squat.gif' },
+      { name: 'dumbbell romanian deadlift', gif: 'assets/exercises/dumbbell-romanian-deadlift.gif' },
+      { name: 'split squat', gif: 'assets/exercises/split-squat.gif' },
+      { name: 'calf raise', gif: 'assets/exercises/calf-raise.gif' },
       { name: 'leg curl machine', gif: 'assets/exercises/leg-curl-machine.gif' },
       { name: 'leg extension machine', gif: 'assets/exercises/leg-extension-machine.gif' },
     { name: 'chest press machine', gif: 'assets/exercises/chest-press-machine.gif' },
@@ -1399,6 +1404,29 @@
     }
     $('#add-exercise').addEventListener('click', () => { addExercise(); $$('.ex-picker-btn').at(-1).focus(); });
     addExercise('', [{}, {}, {}]);
+
+    // Saved routines: preset exercise stacks that load into the strength form.
+    const ROUTINES = [
+      {
+        id: 'leg-day',
+        notes: 'Leg Day — the last 2 reps of every set should be genuinely hard. When you hit the target reps on all sets, add weight next time. Split squats: the reps are per leg.',
+        exercises: [
+          { name: 'goblet squat', sets: 3, reps: 10 },
+          { name: 'dumbbell romanian deadlift', sets: 3, reps: 10 },
+          { name: 'split squat', sets: 2, reps: 10 },
+          { name: 'calf raise', sets: 2, reps: 15 }
+        ]
+      }
+    ];
+    function loadRoutine(routine) {
+      $('#exercise-stack').innerHTML = '';
+      routine.exercises.forEach(item => {
+        addExercise(item.name, Array.from({ length: item.sets }, () => ({ reps: item.reps })));
+      });
+      $('#st-notes').value = routine.notes;
+      setError('st-error');
+    }
+    $('#load-leg-day').addEventListener('click', () => loadRoutine(ROUTINES[0]));
 
     $('#strength-form').addEventListener('submit', async event => {
       event.preventDefault();
