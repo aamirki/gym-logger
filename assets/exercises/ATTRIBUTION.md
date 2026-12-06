@@ -12,6 +12,10 @@ yuhonas, which is MIT licensed:
 - standing-hammer-curl.gif ← Hammer_Curls
 - leg-press.gif ← Leg_Press
 - dumbbell-squat.gif ← Dumbbell_Squat
+- goblet-squat.gif ← Goblet_Squat
+- dumbbell-romanian-deadlift.gif ← Romanian_Deadlift
+- split-squat.gif ← Split_Squat_with_Dumbbells
+- calf-raise.gif ← Standing_Dumbbell_Calf_Raise
 - leg-curl-machine.gif ← Lying_Leg_Curls
 - leg-extension-machine.gif ← Leg_Extensions
 - chest-press-machine.gif ← Machine_Bench_Press
